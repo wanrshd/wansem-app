@@ -452,21 +452,28 @@ async function load(quiet){
     if(e.message==="notjson")$("range").textContent="Sheet not ready";
   }finally{btns[0].classList.remove("spin");btns[1].textContent="Refresh now"}
 }
+// Each entry carries its own id so a resend after a lost reply is recognised by the sheet and not saved twice
+const newId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12);
+// Apps Script error pages also answer 200, so only an explicit confirmation counts. A month name is the older Code.gs reply.
+function confirmed(t){try{return JSON.parse(t).ok===true}catch(e){return/^\d{4}-\d{2} [A-Z][a-z]+$/.test(t.trim())}}
 async function flush(fromSave){
   if(!URL_||!queue.length)return;
+  if(!navigator.onLine){if(fromSave)banner("queued",queue.slice(-1));return}
   if(flush.busy){flush.again=flush.again||fromSave;return}
-  flush.busy=true;const sent=[];let failed=false;
+  flush.busy=true;const sent=[];let failed=false,refused=false;
   try{
     while(queue.length){
       const q=queue[0];
-      const body={date:q.date,time:q.time,category:q.category,amount:q.amount,remark:q.remark,month:q.month};
+      if(!q.id)q.id=newId();
+      q.tried=1;store.set("queue",queue); // from here on it may already be in the sheet
+      const body={id:q.id,date:q.date,time:q.time,category:q.category,amount:q.amount,remark:q.remark,month:q.month};
       const r=await fetch(URL_,{method:"POST",body:JSON.stringify(body)});
-      if(!r.ok)throw new Error(r.status);
-      sent.push(queue.shift());store.set("queue",queue);
+      if(!r.ok||!confirmed(await r.text())){refused=true;throw new Error("unconfirmed")}
+      sent.push(q);queue=queue.filter(x=>x!==q);store.set("queue",queue);
     }
   }catch(e){failed=true}finally{flush.busy=false}
   if(sent.length){banner("ok",sent);haptic();await load(true);flashNew(sent)}
-  else if(failed&&(fromSave||flush.again))banner("queued",queue.slice(-1));
+  else if(failed&&(fromSave||flush.again))banner(refused?"refused":"queued",queue.slice(-1));
   if(!sent.length&&queue.length)renderAll();
   flush.again=false;
 }
@@ -480,13 +487,14 @@ function banner(state,items){
   const desc=one?(()=>{const[e,c]=catOf(one.category);return`${e} ${one.remark&&one.remark!=="-"?one.remark:c}`})():"";
   const T={sending:["Saving…",desc],
     ok:[one?"Saved to your sheet":`${items.length} expenses synced`,one?desc+" · "+(one.show||one.month).slice(8,11):"All in your Google Sheet now"],
-    queued:["Saved on this phone","No connection, will sync automatically"]}[state];
+    queued:["Saved on this phone","No connection, will sync automatically"],
+    refused:["Saved on this phone","Sheet didn't confirm it, will try again"]}[state];
   note(state,T[0],T[1],rm(total));
 }
 function note(state,title,sub,amt){
   const el=$("banner");clearTimeout(banner.h);
   el.className="banner gl "+state;
-  $("bnI").innerHTML=state==="ok"?ICON.check:state==="queued"?ICON.cloud:state==="err"?ICON.alert:"";
+  $("bnI").innerHTML=state==="ok"?ICON.check:state==="queued"||state==="refused"?ICON.cloud:state==="err"?ICON.alert:"";
   $("bnT").textContent=title;$("bnS").textContent=sub;$("bnA").textContent=amt;
   void el.offsetWidth;el.classList.add("on");
   banner.h=setTimeout(()=>el.classList.remove("on"),state==="sending"?30000:state==="ok"?3600:5000);
@@ -672,10 +680,13 @@ async function serverChange(r,body,okMsg){
   catch(e){toast("Can't reach the sheet, try again online")}
   await load(true);
 }
+// an entry that was sent but not confirmed may already be in the sheet, so it can't be changed here until it syncs
+const locked=r=>{const b=r.pending&&queue[r.qi]&&queue[r.qi].tried;if(b)toast("Still syncing, try again in a moment");return b};
 $("fSave").onclick=()=>{
   const q=formVals();if(!q)return;
   if(editing){
     const r=editing;hide();
+    if(r.pending&&locked(r))return;
     if(r.pending){Object.assign(queue[r.qi],q);store.set("queue",queue);renderAll();flush();return}
     // optimistic: patch cached row, then confirm with the sheet
     Object.assign(r.raw,{d:q.iso,t:q.time,c:q.category,a:q.amount,r:q.remark});store.set("cache",cache);
@@ -686,12 +697,13 @@ $("fSave").onclick=()=>{
     return}
   // the sheet files it under its active (salary) month if that is ahead of the calendar month
   const latest=months[months.length-1];q.show=latest&&latest.slice(0,7)>q.month.slice(0,7)?latest:q.month;
-  queue.push(q);store.set("queue",queue);hide();renderAll();
+  q.id=newId();queue.push(q);store.set("queue",queue);hide();renderAll();
   haptic();banner("sending",[q]);
   if(!navigator.onLine){banner("queued",[q]);return}
   flush(true);
 };
 function delRow(r){
+  if(r.pending&&locked(r))return;
   if(r.pending){queue.splice(r.qi,1);store.set("queue",queue);renderAll();toast("Deleted");return}
   const snap={n:r.n,raw:Object.assign({},r.raw)};
   cache.rows=cache.rows.filter(x=>x!==r.raw);store.set("cache",cache);renderAll();
