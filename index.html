@@ -258,6 +258,16 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0}
 .plab{text-align:center;margin:14px 0 -6px;color:var(--ink2);font-size:14px;font-weight:500}
 .same{all:unset;cursor:pointer;display:table;margin:-6px auto 18px;padding:7px 14px;border-radius:999px;background:var(--tealS);color:var(--teal);font-size:14px;font-weight:600}
 .pnote{margin:6px 2px 0;color:var(--ink2);font-size:14px;line-height:1.5}
+/* debts */
+.dsum{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 0 12px}
+.dsum span{display:block;font-size:13px;color:var(--ink2)}
+.dsum b{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dsum .in b,.tx .a.in{color:var(--teal)}
+.dseg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--glass2);margin:4px 0 6px}
+.dseg button{all:unset;cursor:pointer;text-align:center;padding:9px 4px;border-radius:999px;font-size:15px;font-weight:500;color:var(--ink2)}
+.dseg button[aria-pressed=true]{background:var(--glass);color:var(--ink);font-weight:600;box-shadow:0 1px 3px var(--shade)}
+.dseg button:disabled{cursor:default}
+.dmore{all:unset;cursor:pointer;display:block;width:100%;text-align:center;padding:12px 0 6px;color:var(--teal);font-size:15px;font-weight:500;border-top:1px solid var(--sep);margin-top:4px}
 .setup ol{padding-left:20px;color:var(--ink2);font-size:15px}
 .setup li{margin-bottom:6px}
 @media(min-width:620px){.ringc{gap:28px}.ring{width:150px}.ring .in b{font-size:21px}.chart{height:190px}}
@@ -312,6 +322,11 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0}
       <div class="rowi"><input id="sUrl" placeholder="Paste Apps Script /exec link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Sheet link"><button class="link b" id="sSave">Save</button></div>
     </div>
     <p class="grp-n">The same link your Shortcut posts to. It stays on this phone only.</p>
+    <p class="grp-t">Access key</p>
+    <div class="group gl">
+      <div class="rowi"><input id="sKey" type="password" placeholder="Paste access key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Access key"><button class="link b" id="sKeySave">Save</button></div>
+    </div>
+    <p class="grp-n" id="sKeyN"></p>
     <p class="grp-t">Security</p>
     <div class="group gl">
       <div class="rowi"><span class="k">Face ID lock</span><button class="switch" id="lockSw" role="switch" aria-checked="false" aria-label="Face ID lock"></button></div>
@@ -350,6 +365,18 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0}
   </div>
   <button class="save" id="fSave" disabled>Save</button>
   <button class="delrow" id="fDel" hidden>Delete expense</button>
+</section>
+<section class="sheet" id="debtSheet" role="dialog" aria-modal="true" aria-label="Debt">
+  <div class="grab"></div>
+  <div class="shead"><button class="link" data-close>Cancel</button><h3 id="dTitle">New debt</h3><span style="width:56px"></span></div>
+  <div class="dseg" id="dDir"><button type="button" data-dir="owed" aria-pressed="true">They owe me</button><button type="button" data-dir="owe" aria-pressed="false">I owe them</button></div>
+  <div class="amtin"><span>RM</span><input id="dAmt" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="Amount"></div>
+  <div class="field"><label for="dPer">Person</label><input id="dPer" list="dNames" placeholder="Name" autocomplete="off" maxlength="40" enterkeyhint="next"></div>
+  <datalist id="dNames"></datalist>
+  <div class="field"><label for="dNote">Note</label><input id="dNote" placeholder="e.g. Makan Kulaan" autocomplete="off" maxlength="100" enterkeyhint="done"></div>
+  <button class="save" id="dSave" disabled>Save</button>
+  <button class="ghost" id="dSettle" hidden>Mark as settled</button>
+  <button class="delrow" id="dDel" hidden>Delete debt</button>
 </section>
 <section class="sheet" id="paySheet" role="dialog" aria-modal="true" aria-label="Payday">
   <div class="grab"></div>
@@ -405,8 +432,12 @@ const stamp=()=>{if(URL_&&!location.hash.startsWith("#u="))history.replaceState(
 stamp();
 window.addEventListener("hashchange",()=>{if(fromHash()){renderAll();load()}});
 
+// ---------- access key: kept on this phone, sent in the request body, never in an address ----------
+let KEY_=store.get("akey","");
+const post=body=>fetch(URL_,{method:"POST",body:JSON.stringify(KEY_?Object.assign({key:KEY_},body):body)});
+
 let cache=store.get("cache",null),queue=store.get("queue",[]);
-let rows=[],budgets={},months=[],cur="",today=new Date(),tab=store.get("tab","home"),fCatFilter="All",query="";
+let debts=[],showSettled=false,rows=[],budgets={},months=[],cur="",today=new Date(),tab=store.get("tab","home"),fCatFilter="All",query="";
 
 function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove("on"),2400)}
 
@@ -427,6 +458,8 @@ $("themes").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;theme=
 function prep(){
   const src=((cache&&cache.rows)||[]).concat(queue.map((q,i)=>({d:q.iso,t:q.time,c:q.category,a:q.amount,r:q.remark,m:q.show||q.month,pending:1,qi:i})));
   budgets=(cache&&cache.budgets)||{};
+  debts=((cache&&cache.debts)||[]).filter(x=>x&&x.id);
+  $("dNames").innerHTML=[...new Set(debts.map(x=>x.p))].sort().map(p=>`<option value="${esc(p)}">`).join("");
   rows=src.filter(x=>Number(x.a)>0&&/^\d{4}-\d{2}-\d{2}$/.test(x.d)).map(x=>{const[y,m,d]=x.d.split("-").map(Number),c=String(x.c),sp=c.indexOf(" ");
     return{date:new Date(y,m-1,d),time:String(x.t||""),emoji:sp>0?c.slice(0,sp):"📦",cat:sp>0?c.slice(sp+1):c,amt:Number(x.a),note:String(x.r||"").trim(),month:String(x.m),pending:!!x.pending,
       key:x.pending?"q"+x.qi:"n"+x.n,n:x.n,qi:x.qi,raw:x}});
@@ -441,14 +474,17 @@ async function load(quiet){
   if(!URL_)return;
   const btns=[$("refresh"),$("sRefresh")];btns[0].classList.add("spin");btns[1].textContent="Refreshing…";
   try{
-    const r=await fetch(URL_+(URL_.includes("?")?"&":"?")+"format=full&_="+Date.now());
+    // the id without an amount makes a Code.gs that doesn't know "read" refuse it instead of saving a row
+    const r=KEY_?await post({action:"read",id:"read"}):await fetch(URL_+(URL_.includes("?")?"&":"?")+"format=full&_="+Date.now());
     const txt=await r.text();let j;
     try{j=JSON.parse(txt)}catch(e){throw new Error("notjson")}
+    if(j&&j.error==="key")throw new Error("key");
     if(!j||!Array.isArray(j.rows))throw new Error("notjson");
-    cache={rows:j.rows,budgets:j.budgets||{},at:Date.now()};store.set("cache",cache);
+    cache={rows:j.rows,budgets:j.budgets||{},debts:Array.isArray(j.debts)?j.debts:[],at:Date.now()};store.set("cache",cache);
     prep();renderAll();
   }catch(e){
-    if(!quiet)toast(e.message==="notjson"?"Sheet link isn't returning data":"Offline, showing saved data");
+    if(e.message==="key")toast("Access key is missing or wrong, check Settings");
+    else if(!quiet)toast(e.message==="notjson"?"Sheet link isn't returning data":"Offline, showing saved data");
     if(e.message==="notjson")$("range").textContent="Sheet not ready";
   }finally{btns[0].classList.remove("spin");btns[1].textContent="Refresh now"}
 }
@@ -467,7 +503,7 @@ async function flush(fromSave){
       if(!q.id)q.id=newId();
       q.tried=1;store.set("queue",queue); // from here on it may already be in the sheet
       const body={id:q.id,date:q.date,time:q.time,category:q.category,amount:q.amount,remark:q.remark,month:q.month};
-      const r=await fetch(URL_,{method:"POST",body:JSON.stringify(body)});
+      const r=await post(body);
       if(!r.ok||!confirmed(await r.text())){refused=true;throw new Error("unconfirmed")}
       sent.push(q);queue=queue.filter(x=>x!==q);store.set("queue",queue);
     }
@@ -563,9 +599,56 @@ function renderHome(){
     <section class="card gl">
       <div class="meta" style="margin-top:0"><div><b>${rm(avg)}</b><span>Daily average</span></div><div><b>${R.length}</b><span>Transactions</span></div><div><b>${rm(big.amt)}</b><span>${esc(big.note&&big.note!=="-"?big.note:"Biggest")}</span></div></div>
       <div class="chart" id="chart"></div></section>
+    <div class="sec"><h2>Debts</h2><button class="link" id="dAdd">Add</button></div>
+    <section class="card gl list">${debtHtml()}</section>
     <p class="foot">${queue.length?queue.length+" waiting to sync · ":""}${cache&&cache.at?"Updated "+new Date(cache.at).toLocaleTimeString("en-MY",{hour:"numeric",minute:"2-digit"}):""}</p>`;
   drawChart(byDay,avg,s,elapsed);
 }
+// ---------- debts (kept apart from spending) ----------
+const dmy=s=>{const[d,m]=String(s).split("/").map(Number);return d&&m?d+" "+MS[m-1]:""};
+function debtHtml(){
+  const open=debts.filter(x=>x.st!=="settled"),done=debts.filter(x=>x.st==="settled");
+  const sum=k=>open.filter(x=>x.dir===k).reduce((a,x)=>a+Number(x.a),0);
+  const row=(x,i)=>`<div class="tx${i===0?" f":""}" data-did="${esc(x.id)}" style="cursor:pointer"><span class="ico">${x.dir==="owe"?"↑":"↓"}</span><div><div class="n">${esc(x.p)}</div><div class="c">${x.st==="settled"?"Settled "+esc(dmy(x.sd)):x.dir==="owe"?"You owe":"Owes you"}${x.note?" · "+esc(x.note):""} · ${esc(dmy(x.d))}</div></div><span class="a${x.dir==="owed"&&x.st!=="settled"?" in":""}">${rm(Number(x.a))}</span></div>`;
+  const list=[...open].sort((a,b)=>b.a-a.a);
+  return `<div class="dsum"><div class="in"><span>Owed to you</span><b>${rm(sum("owed"))}</b></div><div><span>You owe</span><b>${rm(sum("owe"))}</b></div></div>
+    ${list.length?list.map(row).join(""):`<p class="empty">No open debts.</p>`}
+    ${showSettled?done.map((x,i)=>row(x,i+1)).join(""):""}
+    ${done.length?`<button class="dmore" id="dShow">${showSettled?"Hide settled":"Show settled ("+done.length+")"}</button>`:""}`;
+}
+let dEdit=null,dDir="owed",dId="";
+const dValid=()=>{const a=parseFloat($("dAmt").value);$("dSave").disabled=!(a>0&&(dEdit||$("dPer").value.trim()))};
+function setDir(k){dDir=k;$("dDir").querySelectorAll("[data-dir]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dir===k))}
+function openDebt(x){
+  dEdit=x||null;dId=x?x.id:newId(); // one id per form, so a retry after a lost reply is not saved twice
+  $("dTitle").textContent=x?(x.st==="settled"?"Settled debt":"Debt"):"New debt";
+  setDir(x?x.dir:"owed");$("dAmt").value=x?String(x.a):"";$("dPer").value=x?x.p:"";$("dNote").value=x?x.note:"";
+  $("dPer").readOnly=$("dNote").readOnly=!!x;$("dDir").querySelectorAll("button").forEach(b=>b.disabled=!!x);
+  $("dSettle").hidden=!x;$("dSettle").textContent=x&&x.st==="settled"?"Reopen":"Mark as settled";
+  $("dDel").hidden=!x;$("dDel").classList.remove("sure");$("dDel").textContent="Delete debt";
+  fitIn($("dAmt"));dValid();show("debtSheet");if(!x)setTimeout(()=>$("dAmt").focus(),60)}
+async function debtCall(body,okMsg){
+  if(!navigator.onLine){toast("Debts need internet, try again online");return false}
+  try{const r=await post(body),t=await r.text();let j={};try{j=JSON.parse(t)}catch(e){}
+    if(j.ok!==true){toast(j.error==="key"?"Access key is missing or wrong, check Settings":"Sheet didn't confirm it, try again");return false}
+    hide();toast(okMsg);haptic();await load(true);return true}
+  catch(e){toast("Can't reach the sheet, try again online");return false}}
+$("dDir").onclick=e=>{const b=e.target.closest("[data-dir]");if(b&&!b.disabled)setDir(b.dataset.dir)};
+$("dAmt").oninput=e=>{money(e.target);fitIn(e.target);dValid()};
+$("dPer").oninput=dValid;
+$("dSave").onclick=()=>{const a=Math.round(parseFloat($("dAmt").value)*100)/100;if(!(a>0))return;
+  if(dEdit){if(a===Number(dEdit.a)){hide();return}debtCall({action:"debt_update",id:dEdit.id,op:"amount",amount:a},"Debt updated");return}
+  const p=$("dPer").value.trim();if(!p)return;const n=new Date();
+  debtCall({action:"debt_add",id:dId,date:`${pad(n.getDate())}/${pad(n.getMonth()+1)}/${n.getFullYear()}`,person:p,dir:dDir,amount:a,note:$("dNote").value.trim()},"Debt saved")};
+$("dSettle").onclick=()=>{if(dEdit)debtCall({action:"debt_update",id:dEdit.id,op:dEdit.st==="settled"?"reopen":"settle"},dEdit.st==="settled"?"Debt reopened":"Marked as settled")};
+$("dDel").onclick=()=>{const b=$("dDel");if(!dEdit)return;
+  if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tap again to delete";return}
+  debtCall({action:"debt_update",id:dEdit.id,op:"delete"},"Debt deleted")};
+document.addEventListener("click",e=>{
+  if(e.target.closest("#dAdd")){openDebt();return}
+  if(e.target.closest("#dShow")){showSettled=!showSettled;renderHome();return}
+  const r=e.target.closest("[data-did]");if(r){const x=debts.find(d=>d.id===r.dataset.did);if(x)openDebt(x)}});
+
 function renderActivity(){
   const R=inMonth();
   $("actSub").textContent=cur?cur.slice(8)+" "+cur.slice(0,4):"";
@@ -605,6 +688,7 @@ function renderSettings(){
   if(document.activeElement!==$("sUrl"))$("sUrl").value=URL_;
   $("sAt").textContent=cache&&cache.at?new Date(cache.at).toLocaleString("en-MY",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"–";
   $("sQ").textContent=queue.length;
+  $("sKeyN").textContent=KEY_?"A key is saved on this phone.":"No key saved yet. Use the same key as ACCESS_KEY in your Apps Script.";
 }
 function renderAll(){prep();renderMonths();renderHome();renderActivity();renderInsights();renderSettings();
   $("openAdd").hidden=!URL_}
@@ -669,7 +753,7 @@ function formVals(){
   return{iso:$("fDate").value,date:`${pad(d)}/${pad(m)}/${y}`,time:`${hh}:${pad(mm)}`,category:fCat,amount:a,remark:$("fRem").value.trim()||"-",month:`${y}-${pad(m)} ${MF[m-1]}`};
 }
 async function api(body){
-  const r=await fetch(URL_,{method:"POST",body:JSON.stringify(body)});
+  const r=await post(body);
   const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){j={ok:false,error:"bad"}}
   return j;
 }
@@ -757,7 +841,7 @@ $("pGo").onclick=async()=>{
   try{
     // expenses saved offline must reach the sheet first, or they'd be filed under the new month
     if(queue.length){await flush();if(queue.length)throw new Error("queue")}
-    const r=await fetch(URL_,{method:"POST",body:JSON.stringify({action:"payday",date:iso,salary:s})});
+    const r=await post({action:"payday",date:iso,salary:s});
     const t=await r.text();
     if(!r.ok||!/^New month started/.test(t))throw new Error("bad");
     const mv=+((t.match(/Moved (\d+)/)||[])[1]||0);
@@ -795,6 +879,9 @@ document.addEventListener("click",e=>{
 $("sSave").onclick=()=>{const v=$("sUrl").value.trim();
   if(v&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){toast("That doesn't look like an Apps Script link");return}
   URL_=v;store.set("url",v);if(v){stamp();toast("Sheet linked")}renderAll();load();flush()};
+$("sKeySave").onclick=()=>{const v=$("sKey").value.trim();
+  if(v.length<16){toast("Use a key of at least 16 characters");return}
+  KEY_=v;store.set("akey",v);$("sKey").value="";$("sKey").blur();toast("Access key saved");renderAll();flush();load()};
 $("sRefresh").onclick=()=>{flush();load()};
 $("refresh").onclick=()=>{flush();load()};
 
