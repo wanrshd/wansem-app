@@ -193,8 +193,8 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0}
 .btn-row:first-child{border-top:0}
 /* tab bar */
 .tabbar{position:fixed;z-index:6;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;justify-content:center;align-items:center;gap:10px;padding:0 16px;pointer-events:none}
-.tabs{pointer-events:auto;display:flex;padding:5px;border-radius:999px;background:var(--bar);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge),0 12px 36px var(--shade);flex:1;max-width:340px}
-.tabs button{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px 6px;border-radius:999px;font-size:10.5px;font-weight:600;color:var(--ink2);transition:background .25s,color .25s}
+.tabs{pointer-events:auto;display:flex;padding:5px;border-radius:999px;background:var(--bar);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge),0 12px 36px var(--shade);flex:1;max-width:380px}
+.tabs button{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;border-radius:999px;font-size:10.5px;font-weight:600;color:var(--ink2);transition:background .25s,color .25s}
 .tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{color:var(--teal);background:var(--tealS)}
 .tabs button[aria-selected=true] svg .f{fill:currentColor;fill-opacity:.18}
@@ -258,6 +258,20 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0}
 .plab{text-align:center;margin:14px 0 -6px;color:var(--ink2);font-size:14px;font-weight:500}
 .same{all:unset;cursor:pointer;display:table;margin:-6px auto 18px;padding:7px 14px;border-radius:999px;background:var(--tealS);color:var(--teal);font-size:14px;font-weight:600}
 .pnote{margin:6px 2px 0;color:var(--ink2);font-size:14px;line-height:1.5}
+/* owed */
+.pav{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:700;font-size:16px;background:var(--tealS);color:var(--teal);text-transform:uppercase}
+.pav.lg{width:58px;height:58px;font-size:24px;margin:2px auto 10px}
+.prow{all:unset;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--sep);width:100%;box-sizing:border-box}
+.prow:first-child{border-top:0}
+.prow .n{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .a{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.late{color:#e8890c}
+.tx.done .a{color:var(--ink2);text-decoration:line-through}
+.dtx{cursor:pointer}
+.pbig{text-align:center;margin:2px 0 14px}
+.pbig .big{font-size:44px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts .ghost{margin-top:16px}
 .setup ol{padding-left:20px;color:var(--ink2);font-size:15px}
 .setup li{margin-bottom:6px}
 @media(min-width:620px){.ringc{gap:28px}.ring{width:150px}.ring .in b{font-size:21px}.chart{height:190px}}
@@ -298,6 +312,11 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0}
     <div id="insBody"></div>
   </section>
 
+  <section class="view" id="v-owed" data-view="owed" hidden>
+    <header><div><p class="sub">Who owes you money</p><h1>Owed</h1></div></header>
+    <div id="owedBody"></div>
+  </section>
+
   <section class="view" id="v-settings" data-view="settings" hidden>
     <header><div><p class="sub">Wansem Expenses</p><h1>Settings</h1></div></header>
     <p class="grp-t">Appearance</p>
@@ -323,7 +342,7 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0}
       <div class="rowi"><span class="k">Waiting to sync</span><span class="v" id="sQ">0</span></div>
       <button class="btn-row" id="sRefresh">Refresh now</button>
     </div>
-    <p class="foot">Data lives in your own Google Sheet.</p>
+    <p class="foot">Expenses live in your own Google Sheet. Your Owed list stays on this phone.</p>
   </section>
 </main>
 
@@ -332,6 +351,7 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0}
     <button role="tab" data-tab="home" aria-selected="true"><svg viewBox="0 0 24 24"><path class="f" d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>Home</button>
     <button role="tab" data-tab="activity" aria-selected="false"><svg viewBox="0 0 24 24"><rect class="f" x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg>Activity</button>
     <button role="tab" data-tab="insights" aria-selected="false"><svg viewBox="0 0 24 24"><path class="f" d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15z"/></svg>Insights</button>
+    <button role="tab" data-tab="owed" aria-selected="false"><svg viewBox="0 0 24 24"><circle class="f" cx="10" cy="8" r="3.6"/><path class="f" d="M3.5 20c.7-3.7 3.4-6 6.5-6 1.4 0 2.7.4 3.8 1.2"/><path d="M15.5 17.5h5.5M18.5 15l2.5 2.5-2.5 2.5"/></svg>Owed</button>
     <button role="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path class="f" d="M12 2.8l1.7 2.3 2.8-.5.6 2.8 2.5 1.4-1 2.7 1 2.7-2.5 1.4-.6 2.8-2.8-.5L12 21.2l-1.7-2.3-2.8.5-.6-2.8-2.5-1.4 1-2.7-1-2.7 2.5-1.4.6-2.8 2.8.5z"/></svg>Settings</button>
   </div>
   <button class="addbtn" id="openAdd" aria-label="Add expense"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -369,6 +389,34 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0}
     <div class="field"><label for="pDate">Payday</label><input id="pDate" type="date"></div>
     <p class="pnote" id="pNote"></p>
     <button class="save" id="pGo" disabled>Start new month</button>
+  </div>
+</section>
+<section class="sheet" id="debtSheet" role="dialog" aria-modal="true" aria-label="Money owed">
+  <div class="grab"></div>
+  <div class="shead"><button class="link" id="dCancel">Cancel</button><h3 id="dTitle">Someone owes you</h3><span style="width:56px"></span></div>
+  <div class="amtin"><span>RM</span><input id="dAmt" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="Amount"></div>
+  <div class="field"><label for="dName">Who</label><input id="dName" list="dNames" placeholder="e.g. Ali" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
+  <datalist id="dNames"></datalist>
+  <div class="field"><label for="dNote">For</label><input id="dNote" placeholder="e.g. Lunch, Grab, concert tix" autocomplete="off" enterkeyhint="done"></div>
+  <div class="field"><label for="dDate">Date</label><input id="dDate" type="date"></div>
+  <button class="save" id="dSave" disabled>Save</button>
+  <button class="delrow" id="dDel" hidden>Delete</button>
+</section>
+<section class="sheet" id="perSheet" role="dialog" aria-modal="true" aria-label="Person">
+  <div class="grab"></div>
+  <div id="perMain">
+    <div class="shead"><button class="link" data-close>Close</button><h3 id="perName"></h3><button class="link" id="perRemind">Remind</button></div>
+    <div class="pbig"><span class="pav lg" id="perAv"></span><p class="lab">Owes you</p><div class="big" id="perTot"></div></div>
+    <section class="card gl list" style="margin-bottom:0"><div id="perList"></div></section>
+    <div class="acts"><button class="ghost" id="perMore">Add more</button><button class="ghost" id="perPayB" style="background:var(--teal);color:var(--onteal)">Paid back</button></div>
+  </div>
+  <div id="perPay" hidden>
+    <div class="shead"><button class="link" id="ppBack">Back</button><h3 id="ppTitle">Paid back</h3><span style="width:56px"></span></div>
+    <p class="plab" id="ppLab"></p>
+    <div class="amtin"><span>RM</span><input id="ppAmt" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="Amount paid back"></div>
+    <button class="same" id="ppAll"></button>
+    <p class="pnote" id="ppNote"></p>
+    <button class="save" id="ppGo" disabled>Save</button>
   </div>
 </section>
 <div class="lock" id="lock" hidden>
@@ -606,8 +654,8 @@ function renderSettings(){
   $("sAt").textContent=cache&&cache.at?new Date(cache.at).toLocaleString("en-MY",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"–";
   $("sQ").textContent=queue.length;
 }
-function renderAll(){prep();renderMonths();renderHome();renderActivity();renderInsights();renderSettings();
-  $("openAdd").hidden=!URL_}
+function renderAll(){prep();renderMonths();renderHome();renderActivity();renderInsights();renderOwed();renderSettings();syncAdd()}
+const syncAdd=()=>{$("openAdd").hidden=!URL_&&tab!=="owed";$("openAdd").setAttribute("aria-label",tab==="owed"?"Add money owed":"Add expense")};
 
 let lastChart=null;
 function drawChart(d,avg,s,elapsed){const el=$("chart");if(!el||!el.clientWidth){lastChart=[d,avg,s,elapsed];return}lastChart=[d,avg,s,elapsed];
@@ -626,7 +674,7 @@ function go(t){
   tab=t;store.set("tab",t);
   document.querySelectorAll("[data-view]").forEach(v=>v.hidden=v.dataset.view!==t);
   document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
-  window.scrollTo(0,0);
+  window.scrollTo(0,0);syncAdd();
   if(t==="home"&&lastChart)requestAnimationFrame(()=>drawChart(...lastChart));
 }
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;
@@ -660,7 +708,7 @@ function openForm(r){
   else{$("fAmt").value="";$("fRem").value="";setCat("");
     $("fDate").value=`${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`;$("fTime").value=`${pad(n.getHours())}:${pad(n.getMinutes())}`}
   fit();valid();show("addSheet");if(!r)setTimeout(()=>$("fAmt").focus(),60)}
-$("openAdd").onclick=()=>openForm();
+$("openAdd").onclick=()=>tab==="owed"?openDebt():openForm();
 $("qaSearch").onclick=()=>{go("activity");setTimeout(()=>$("q").focus(),50)};
 document.addEventListener("change",e=>{if(e.target.id==="mSel"){cur=e.target.value;renderAll()}});
 function formVals(){
@@ -790,6 +838,102 @@ document.addEventListener("click",e=>{
   const w=e.target.closest(".sw");
   if(w){if(w.dataset.justSwiped)return;if(w.classList.contains("open")){closeSw();return}const r=byKey(w.dataset.k);if(r)openForm(r);return}
   if(swOpen)closeSw()});
+
+// ---------- owed: who owes me (kept on this phone) ----------
+// each entry: {id,name,amt,note,date:"YYYY-MM-DD",pays:[{a,on}]}; paybacks clear the oldest entries first
+let debts=store.get("debts",[]),perKey="",editDebt=null,backTo="";
+const saveDebts=()=>store.set("debts",debts);
+const r2=n=>Math.round(n*100)/100;
+const paidOf=d=>(d.pays||[]).reduce((a,p)=>a+p.a,0);
+const leftOf=d=>Math.max(0,r2(d.amt-paidOf(d)));
+const keyOf=n=>String(n).trim().toLowerCase().replace(/\s+/g," ");
+const dOf=iso=>{const[y,m,d]=iso.split("-").map(Number);return new Date(y,m-1,d)};
+const agoOf=iso=>{const n=Math.round((today-dOf(iso))/DAY);return n<=0?"today":n===1?"yesterday":n<60?n+" days ago":Math.round(n/30)+" months ago"};
+const byDate=(a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id);
+function people(){
+  const m=new Map();
+  debts.filter(d=>leftOf(d)>0).sort(byDate).forEach(d=>{const k=keyOf(d.name);
+    if(!m.has(k))m.set(k,{key:k,name:d.name.trim(),items:[],total:0});const p=m.get(k);p.items.push(d);p.total=r2(p.total+leftOf(d))});
+  return[...m.values()].sort((a,b)=>b.total-a.total)}
+const initial=n=>esc((n.trim()[0]||"?"));
+function renderOwed(){
+  const body=$("owedBody"),P=people(),tot=r2(P.reduce((a,p)=>a+p.total,0));
+  const since=new Date(today-30*DAY),back=debts.reduce((a,d)=>a+(d.pays||[]).filter(p=>dOf(p.on)>=since).reduce((x,p)=>x+p.a,0),0);
+  const oldest=P.reduce((o,p)=>!o||p.items[0].date<o?p.items[0].date:o,"");
+  const hero=`<section class="hero"><div class="cl">Owed to you</div><div class="cb"><small>RM</small>${num(tot)}</div>
+    <div class="cr"><div><span>People</span><b>${P.length}</b></div><div><span>Oldest</span><b>${oldest?esc(agoOf(oldest).replace(" ago","")):"–"}</b></div><div><span>Paid back · 30d</span><b>${rm(back)}</b></div></div></section>`;
+  const list=P.length?P.map(p=>{const old=p.items[0].date,late=(today-dOf(old))/DAY>30;
+    return`<button class="prow" data-per="${esc(p.key)}"><span class="pav">${initial(p.name)}</span><div><div class="n">${esc(p.name)}</div><div class="c${late?" late":""}">${p.items.length} ${p.items.length===1?"item":"items"} · since ${esc(agoOf(old))}</div></div><span class="a">${rm(p.total)}</span></button>`}).join("")
+    :`<p class="empty">No one owes you anything right now. Tap + to add someone.</p>`;
+  const done=debts.filter(d=>leftOf(d)===0).map(d=>({d,on:(d.pays||[]).reduce((a,p)=>p.on>a?p.on:a,d.date)})).sort((a,b)=>b.on.localeCompare(a.on)).slice(0,8);
+  body.innerHTML=hero+`<div class="sec"><h2>People</h2></div><section class="card gl list">${list}</section>`+
+    (done.length?`<div class="sec"><h2>Settled</h2></div><section class="card gl list">${done.map(({d,on},i)=>`<div class="tx dtx done${i?"":" f"}" data-debt="${esc(d.id)}"><span class="pav">${initial(d.name)}</span><div><div class="n">${esc(d.name)}${d.note?" · "+esc(d.note):""}</div><div class="c">Paid back ${esc(agoOf(on))}</div></div><span class="a">${rm(d.amt)}</span></div>`).join("")}</section>`:"");
+}
+// add / edit
+const dValid=()=>{$("dSave").disabled=!(parseFloat($("dAmt").value)>0&&$("dName").value.trim()&&$("dDate").value)};
+function openDebt(d,name){
+  editDebt=d||null;hide();
+  const names=[...new Map(debts.map(x=>[keyOf(x.name),x.name.trim()])).values()].sort();
+  $("dNames").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
+  $("dTitle").textContent=d?"Edit":"Someone owes you";
+  $("dDel").hidden=!d;$("dDel").classList.remove("sure");$("dDel").textContent="Delete";
+  $("dAmt").value=d?String(d.amt):"";$("dName").value=d?d.name:(name||"");$("dNote").value=d?d.note:"";
+  $("dDate").value=d?d.date:isoOf(today);
+  fitIn($("dAmt"));dValid();show("debtSheet");if(!d)setTimeout(()=>$("dAmt").focus(),60)}
+$("dAmt").oninput=e=>{money(e.target);fitIn(e.target);dValid()};
+$("dName").oninput=dValid;$("dDate").oninput=dValid;
+$("dName").onkeydown=e=>{if(e.key==="Enter")$("dNote").focus()};
+$("dNote").onkeydown=e=>{if(e.key==="Enter")e.target.blur()};
+const reopen=()=>{const k=backTo;backTo="";if(k&&people().some(p=>p.key===k))openPer(k);else hide()};
+$("dCancel").onclick=reopen;
+$("dSave").onclick=()=>{
+  const a=r2(parseFloat($("dAmt").value)),name=$("dName").value.trim().replace(/\s+/g," ");if(!(a>0)||!name||!$("dDate").value)return;
+  // reuse the spelling already on the list so "ali" and "Ali" are one person
+  const known=debts.find(x=>keyOf(x.name)===keyOf(name));
+  const v={name:known&&known!==editDebt?known.name.trim():name,amt:a,note:$("dNote").value.trim(),date:$("dDate").value};
+  if(editDebt)Object.assign(editDebt,v);else debts.push(Object.assign({id:newId(),pays:[]},v));
+  saveDebts();haptic();toast(editDebt?"Updated":`${v.name} owes you ${rm(a)}`);
+  if(backTo)backTo=keyOf(v.name);
+  renderOwed();reopen()};
+$("dDel").onclick=()=>{const b=$("dDel");
+  if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tap again to delete";return}
+  debts=debts.filter(x=>x!==editDebt);saveDebts();renderOwed();toast("Deleted");reopen()};
+// one person
+function openPer(k){
+  const p=people().find(p=>p.key===k);if(!p){hide();return}
+  perKey=k;hide();
+  $("perName").textContent=p.name;$("perAv").innerHTML=initial(p.name);
+  $("perTot").innerHTML=`<small>RM</small>${num(p.total)}`;
+  $("perList").innerHTML=p.items.map((d,i)=>{const pd=paidOf(d);
+    return`<div class="tx dtx${i?"":" f"}" data-debt="${esc(d.id)}"><span class="ico">🧾</span><div><div class="n">${esc(d.note||"Money owed")}</div><div class="c">${fmtD(dOf(d.date))} · ${esc(agoOf(d.date))}${pd>0?` · ${rm(pd)} paid`:""}</div></div><span class="a">${rm(leftOf(d))}</span></div>`}).join("");
+  $("perMain").hidden=false;$("perPay").hidden=true;show("perSheet")}
+$("perMore").onclick=()=>{const p=people().find(p=>p.key===perKey);backTo=perKey;openDebt(null,p?p.name:"")};
+$("perRemind").onclick=async()=>{
+  const p=people().find(p=>p.key===perKey);if(!p)return;
+  const text=`Hi ${p.name}, just a gentle reminder 😊 You owe me ${rm(p.total)}:\n`+p.items.map(d=>`• ${d.note||"Money owed"} (${fmtD(dOf(d.date))}) ${rm(leftOf(d))}`).join("\n");
+  try{if(navigator.share){await navigator.share({text});return}await navigator.clipboard.writeText(text);toast("Reminder copied")}catch(e){}};
+// paid back
+function ppNote(){
+  const p=people().find(p=>p.key===perKey);if(!p)return;const a=r2(parseFloat($("ppAmt").value)||0);
+  $("ppGo").disabled=!(a>0);
+  $("ppNote").innerHTML=!(a>0)?"":a>=p.total?`That clears everything. <b>${esc(p.name)}</b> is all square.`:`<b>${rm(r2(p.total-a))}</b> still left after this. It clears the oldest items first.`;
+  $("ppGo").textContent=a>0?`Save · ${rm(Math.min(a,p.total))}`:"Save"}
+$("perPayB").onclick=()=>{const p=people().find(p=>p.key===perKey);if(!p)return;
+  $("ppLab").textContent=`How much did ${p.name} pay back?`;$("ppAll").textContent=`All of it · ${rm(p.total)}`;
+  $("ppAmt").value="";fitIn($("ppAmt"));$("perMain").hidden=true;$("perPay").hidden=false;ppNote();setTimeout(()=>$("ppAmt").focus(),60)};
+$("ppBack").onclick=()=>{$("perPay").hidden=true;$("perMain").hidden=false;document.activeElement&&document.activeElement.blur()};
+$("ppAll").onclick=()=>{const p=people().find(p=>p.key===perKey);if(!p)return;$("ppAmt").value=p.total%1?p.total.toFixed(2):String(p.total);fitIn($("ppAmt"));ppNote()};
+$("ppAmt").oninput=e=>{money(e.target);fitIn(e.target);ppNote()};
+$("ppGo").onclick=()=>{
+  const p=people().find(p=>p.key===perKey);let a=r2(parseFloat($("ppAmt").value)||0);if(!p||!(a>0))return;
+  const on=isoOf(today),got=Math.min(a,p.total);
+  p.items.forEach(d=>{if(a<=0)return;const take=Math.min(a,leftOf(d));if(take>0){(d.pays=d.pays||[]).push({a:take,on});a=r2(a-take)}});
+  saveDebts();haptic();renderOwed();
+  if(people().some(x=>x.key===perKey)){toast(`${rm(got)} paid back`);openPer(perKey)}
+  else{hide();note("ok",`${p.name} is all square`,"Moved to Settled",rm(got))}};
+document.addEventListener("click",e=>{
+  const pr=e.target.closest("[data-per]");if(pr){openPer(pr.dataset.per);return}
+  const dt=e.target.closest("[data-debt]");if(dt){const d=debts.find(x=>x.id===dt.dataset.debt);if(d){backTo=openSheet&&openSheet.id==="perSheet"?perKey:"";openDebt(d)}}});
 
 // ---------- settings ----------
 $("sSave").onclick=()=>{const v=$("sUrl").value.trim();
