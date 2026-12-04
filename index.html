@@ -258,11 +258,25 @@ h2{font-size:20px;font-weight:700;letter-spacing:-.015em;margin:0}
 .plab{text-align:center;margin:14px 0 -6px;color:var(--ink2);font-size:14px;font-weight:500}
 .same{all:unset;cursor:pointer;display:table;margin:-6px auto 18px;padding:7px 14px;border-radius:999px;background:var(--tealS);color:var(--teal);font-size:14px;font-weight:600}
 .pnote{margin:6px 2px 0;color:var(--ink2);font-size:14px;line-height:1.5}
+/* category colours */
+:root{--cat-food:#e8830c;--cat-bills:#1a73e8;--cat-shop:#e0315c;--cat-trans:#1f9d55;--cat-ent:#9b51e0;--cat-oth:#8a8f8d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--cat-food:#ff9f0a;--cat-bills:#409cff;--cat-shop:#ff4f74;--cat-trans:#30d158;--cat-ent:#bf5af2;--cat-oth:#98989d}}
+:root[data-theme=dark]{--cat-food:#ff9f0a;--cat-bills:#409cff;--cat-shop:#ff4f74;--cat-trans:#30d158;--cat-ent:#bf5af2;--cat-oth:#98989d}
+.ico[style*="--cc"]{background:color-mix(in srgb,var(--cc) 18%,var(--glass2))}
+/* pace */
+.hero .hb{position:relative;overflow:visible}
+.hero .pm{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:#ffd166;box-shadow:0 0 0 2px rgba(3,48,43,.35)}
+.hero .pace{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin:-4px 0 14px}
+.hero .pace b{font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.2);white-space:nowrap}
+.hero .pace b.slow{background:#ffd166;color:#3b2a00}
+.hero .pace span{opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* debts */
 .dsum{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 0 12px}
 .dsum span{display:block;font-size:13px;color:var(--ink2)}
 .dsum b{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dsum .in b,.tx .a.in{color:var(--teal)}
+.ico.av{border-radius:50%;font-size:16px;font-weight:700;color:var(--cc);background:color-mix(in srgb,var(--cc) 16%,var(--glass2))}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;margin-right:4px;vertical-align:1px;color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,transparent)}
 .dseg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--glass2);margin:4px 0 6px}
 .dseg button{all:unset;cursor:pointer;text-align:center;padding:9px 4px;border-radius:999px;font-size:15px;font-weight:500;color:var(--ink2)}
 .dseg button[aria-pressed=true]{background:var(--glass);color:var(--ink);font-weight:600;box-shadow:0 1px 3px var(--shade)}
@@ -549,6 +563,8 @@ function flashNew(sent){
 const cycle=m=>{const y=+m.slice(0,4),mo=+m.slice(5,7)-1;return[new Date(y,mo-1,26),new Date(y,mo,25)]};
 const SH=[1,.72,.52,.36,.24,.16];
 const col=i=>`color-mix(in srgb,var(--teal) ${Math.round((SH[i]??.16)*100)}%,transparent)`;
+const CAT_VAR={Food:"--cat-food",Bills:"--cat-bills",Shopping:"--cat-shop",Transport:"--cat-trans",Entertainment:"--cat-ent",Others:"--cat-oth"};
+const catStyle=c=>`--cc:var(${CAT_VAR[c]||"--cat-oth"})`;
 const inMonth=()=>rows.filter(r=>r.month===cur);
 const sortDesc=L=>[...L].sort((a,b)=>b.date-a.date||b.time.localeCompare(a.time,undefined,{numeric:true}));
 const label=r=>r.note&&r.note!=="-"?r.note:r.cat;
@@ -559,7 +575,7 @@ function txList(L,limit){
     if(k!==lk){const dt=L.filter(x=>x.date.toDateString()===k).reduce((a,x)=>a+x.amt,0),diff=Math.round((today-r.date)/DAY);
       html+=`<div class="day"><span>${diff===0?"Today":diff===1?"Yesterday":r.date.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"})}</span><span>${rm(dt)}</span></div>`;lk=k;first=true}
     const ok=r.pending||r.n;
-    html+=`${ok?`<div class="sw" data-k="${r.key}"><button class="del" data-del="${r.key}">Delete</button>`:""}<div class="tx${first?" f":""}${r.pending?" pending":""}${flashKeys.has(r.key)?" flash":""}"><span class="ico">${esc(r.emoji)}</span><div><div class="n">${esc(label(r))}</div><div class="c">${esc(r.cat)} · ${esc(r.time)}${r.pending?" · waiting to sync":""}</div></div><span class="a">${rm(r.amt)}</span></div>${ok?"</div>":""}`;first=false});
+    html+=`${ok?`<div class="sw" data-k="${r.key}"><button class="del" data-del="${r.key}">Delete</button>`:""}<div class="tx${first?" f":""}${r.pending?" pending":""}${flashKeys.has(r.key)?" flash":""}"><span class="ico" style="${catStyle(r.cat)}">${esc(r.emoji)}</span><div><div class="n">${esc(label(r))}</div><div class="c">${esc(r.cat)} · ${esc(r.time)}${r.pending?" · waiting to sync":""}</div></div><span class="a">${rm(r.amt)}</span></div>${ok?"</div>":""}`;first=false});
   return html||`<p class="empty">Nothing here yet.</p>`;
 }
 function renderMonths(){
@@ -584,13 +600,16 @@ function renderHome(){
   const todayCol=today<=e?["Today",rm(R.filter(r=>+r.date===+today).reduce((a,r)=>a+r.amt,0))]:["Biggest",rm(big.amt)];
   const chip=`<label class="chip">${esc(cur.slice(8))}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
     <select id="mSel" aria-label="Month">${[...months].reverse().map(m=>`<option value="${esc(m)}"${m===cur?" selected":""}>${esc(m.slice(8))} ${m.slice(0,4)}</option>`).join("")}</select></label>`;
+  // where spending would be today if the salary were spread evenly over the cycle
+  const pace=bud&&today>=s&&today<=e?{at:Math.min(100,elapsed/len*100),slow:total>bud*elapsed/len}:null;
   let head,amount,pct,cols;
   if(bud){const left=bud-total;pct=Math.min(100,total/bud*100);
     head=left<0?"Over budget by":"Left to spend";amount=Math.abs(left);
     cols=[["Spent",rm(total)],[today<=e&&left>0?"Daily budget":"Avg / day",rm(today<=e&&left>0?left/dl:avg)],todayCol]}
   else{head="Spent this cycle";amount=total;pct=0;cols=[["Items",R.length],["Avg / day",rm(avg)],todayCol]}
   hero.innerHTML=`<section class="hero">${chip}<div class="cl">${head}</div><div class="cb"><small>RM</small>${num(amount)}</div>
-    ${bud?`<div class="hb"><i style="width:${pct}%"></i></div>`:""}
+    ${bud?`<div class="hb"><i style="width:${pct}%"></i>${pace?`<span class="pm" style="left:${pace.at}%"></span>`:""}</div>`:""}
+    ${pace?`<div class="pace"><b class="${pace.slow?"slow":""}">${pace.slow?"Slow down":"On track"}</b><span>Day ${elapsed} of ${len}</span></div>`:""}
     <div class="cr">${cols.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join("")}</div></section>`;
   body.innerHTML=`
     <div class="sec"><h2>Recent</h2>${R.length>5?`<button class="link" data-go="activity">See all</button>`:""}</div>
@@ -602,14 +621,14 @@ function renderHome(){
     <div class="sec"><h2>Debts</h2><button class="link" id="dAdd">Add</button></div>
     <section class="card gl list">${debtHtml()}</section>
     <p class="foot">${queue.length?queue.length+" waiting to sync · ":""}${cache&&cache.at?"Updated "+new Date(cache.at).toLocaleTimeString("en-MY",{hour:"numeric",minute:"2-digit"}):""}</p>`;
-  drawChart(byDay,avg,s,elapsed);
+  drawChart(today<=e?byDay.slice(0,elapsed):byDay,avg,s,elapsed,today>=s&&today<=e);
 }
 // ---------- debts (kept apart from spending) ----------
 const dmy=s=>{const[d,m]=String(s).split("/").map(Number);return d&&m?d+" "+MS[m-1]:""};
 function debtHtml(){
   const open=debts.filter(x=>x.st!=="settled"),done=debts.filter(x=>x.st==="settled");
   const sum=k=>open.filter(x=>x.dir===k).reduce((a,x)=>a+Number(x.a),0);
-  const row=(x,i)=>`<div class="tx${i===0?" f":""}" data-did="${esc(x.id)}" style="cursor:pointer"><span class="ico">${x.dir==="owe"?"↑":"↓"}</span><div><div class="n">${esc(x.p)}</div><div class="c">${x.st==="settled"?"Settled "+esc(dmy(x.sd)):x.dir==="owe"?"You owe":"Owes you"}${x.note?" · "+esc(x.note):""} · ${esc(dmy(x.d))}</div></div><span class="a${x.dir==="owed"&&x.st!=="settled"?" in":""}">${rm(Number(x.a))}</span></div>`;
+  const row=(x,i)=>`<div class="tx${i===0?" f":""}" data-did="${esc(x.id)}" style="cursor:pointer"><span class="ico av" style="--cc:${x.st==="settled"?"var(--ink3)":x.dir==="owe"?"var(--cat-food)":"var(--teal)"}">${esc((x.p.trim()[0]||"?").toUpperCase())}</span><div><div class="n">${esc(x.p)}</div><div class="c"><span class="pill" style="--cc:${x.st==="settled"?"var(--ink2)":x.dir==="owe"?"var(--cat-food)":"var(--teal)"}">${x.st==="settled"?"Settled":x.dir==="owe"?"You owe":"Owes you"}</span>${x.note?esc(x.note)+" · ":""}${esc(dmy(x.st==="settled"?x.sd:x.d))}</div></div><span class="a${x.dir==="owed"&&x.st!=="settled"?" in":""}">${rm(Number(x.a))}</span></div>`;
   const list=[...open].sort((a,b)=>b.a-a.a);
   return `<div class="dsum"><div class="in"><span>Owed to you</span><b>${rm(sum("owed"))}</b></div><div><span>You owe</span><b>${rm(sum("owe"))}</b></div></div>
     ${list.length?list.map(row).join(""):`<p class="empty">No open debts.</p>`}
@@ -677,12 +696,12 @@ function renderInsights(){
       <div class="stat gl"><span>Per spending day</span><b>${rm(total/Math.max(1,days))}</b><span>${days} ${days===1?"day":"days"} with spending</span></div>
     </div>
     <section class="card gl"><div class="h2row"><h2>Categories</h2></div>
-      <div class="stor">${cats.map(([k,v],i)=>`<i style="width:${v.amt/total*100}%;background:${col(i)}"></i>`).join("")}</div>
-      <ul class="legend">${cats.map(([k,v])=>`<li><span class="ico">${esc(v.emoji)}</span><span class="nm"><span>${esc(k)}</span><span class="c">${v.n} ${v.n>1?"items":"item"}</span></span><span class="pc">${Math.round(v.amt/total*100)}%</span><span class="amt">${rm(v.amt)}</span></li>`).join("")}</ul></section>
+      <div class="stor">${cats.map(([k,v],i)=>`<i style="width:${v.amt/total*100}%;background:var(${CAT_VAR[k]||"--cat-oth"})"></i>`).join("")}</div>
+      <ul class="legend">${cats.map(([k,v])=>`<li><span class="ico" style="${catStyle(k)}">${esc(v.emoji)}</span><span class="nm"><span>${esc(k)}</span><span class="c">${v.n} ${v.n>1?"items":"item"}</span></span><span class="pc">${Math.round(v.amt/total*100)}%</span><span class="amt">${rm(v.amt)}</span></li>`).join("")}</ul></section>
     <section class="card gl"><div class="h2row"><h2>Monthly trend</h2></div>
       <div class="trend">${last6.map(m=>{const v=tot(m);return`<div class="${m===cur?"on":""}" data-m="${esc(m)}"><b>${rmShort(v)}</b><i style="height:${Math.max(4,v/mx*100)}%"></i><span>${esc(m.slice(8,11))}</span></div>`}).join("")}</div></section>
     <section class="card gl"><div class="h2row"><h2>Biggest spends</h2></div>
-      ${top.map((r,i)=>`<div class="tx${i===0?" f":""}"><span class="ico">${esc(r.emoji)}</span><div><div class="n">${esc(label(r))}</div><div class="c">${esc(r.cat)} · ${fmtD(r.date)}</div></div><span class="a">${rm(r.amt)}</span></div>`).join("")}</section>`;
+      ${top.map((r,i)=>`<div class="tx${i===0?" f":""}"><span class="ico" style="${catStyle(r.cat)}">${esc(r.emoji)}</span><div><div class="n">${esc(label(r))}</div><div class="c">${esc(r.cat)} · ${fmtD(r.date)}</div></div><span class="a">${rm(r.amt)}</span></div>`).join("")}</section>`;
 }
 function renderSettings(){
   if(document.activeElement!==$("sUrl"))$("sUrl").value=URL_;
@@ -694,13 +713,14 @@ function renderAll(){prep();renderMonths();renderHome();renderActivity();renderI
   $("openAdd").hidden=!URL_}
 
 let lastChart=null;
-function drawChart(d,avg,s,elapsed){const el=$("chart");if(!el||!el.clientWidth){lastChart=[d,avg,s,elapsed];return}lastChart=[d,avg,s,elapsed];
+function drawChart(d,avg,s,elapsed,live){const el=$("chart");lastChart=[d,avg,s,elapsed,live];if(!el||!el.clientWidth)return;
   const W=el.clientWidth,H=el.clientHeight,b=20,top=8,max=Math.max(...d,avg,1)*1.08,n=d.length,step=W/n,bw=Math.max(2,step*.62);
   const y=v=>H-b-(v/max)*(H-b-top);
   let g=`<line x1="0" x2="${W}" y1="${H-b}" y2="${H-b}" stroke="var(--sep)"/>`;
   d.forEach((v,i)=>{const x=i*step+(step-bw)/2,fut=i>=elapsed;
-    g+=`<rect x="${x}" y="${fut?H-b-3:y(v)}" width="${bw}" height="${fut?3:Math.max(v>0?2:3,H-b-y(v))}" rx="${Math.min(3,bw/2)}" fill="${fut||v===0?"var(--fill)":"url(#bg)"}"/>`;
-    if((i%7===0&&i<n-4)||i===n-1)g+=`<text x="${i*step+step/2}" y="${H-4}" text-anchor="middle">${fmtD(new Date(+s+i*DAY))}</text>`});
+    const now=live&&i===n-1;
+    g+=`<rect${now?" data-today":""} x="${x}" y="${fut?H-b-3:y(v)}" width="${bw}" height="${fut?3:Math.max(v>0?2:3,H-b-y(v))}" rx="${Math.min(3,bw/2)}" fill="${fut||v===0?"var(--fill)":now?"var(--teal)":"url(#bg)"}"${!now&&live&&v>0?' opacity=".55"':""}/>`;
+    if((i%7===0&&i<n-4)||i===n-1)g+=`<text x="${i*step+step/2}" y="${H-4}" text-anchor="middle"${now?' fill="var(--teal)" font-weight="600"':""}>${now?"Today":fmtD(new Date(+s+i*DAY))}</text>`});
   g+=`<line x1="0" x2="${W}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--ink3)" stroke-dasharray="3 4"/><text x="${W}" y="${y(avg)-5}" text-anchor="end">avg ${rm(avg)}</text>`;
   el.innerHTML=`<svg aria-label="Daily spending"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--teal)"/><stop offset="1" stop-color="var(--teal)" stop-opacity=".45"/></linearGradient></defs>${g}</svg>`}
 window.addEventListener("resize",()=>lastChart&&drawChart(...lastChart));
